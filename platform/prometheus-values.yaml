@@ -1,0 +1,122 @@
+# Prometheus reads pods in the application namespace and has no cluster-wide permissions.
+rbac:
+  create: false
+alertmanager:
+  enabled: false
+prometheus-pushgateway:
+  enabled: false
+prometheus-node-exporter:
+  enabled: false
+kube-state-metrics:
+  enabled: true
+  image:
+    sha: sha256:f087de8d12aa88c73469aaec9e72371c299bab95ee662144ba7a31ce848b0b47
+  namespaces: devsecops
+  collectors: [deployments, pods]
+  rbac:
+    useClusterRole: false
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      memory: 128Mi
+configmapReload:
+  prometheus:
+    image:
+      digest: sha256:02d6d5a3370df886addab82bc6c117c7b103899964e886d919a12bdd3a775a2d
+    resources:
+      requests:
+        cpu: 10m
+        memory: 16Mi
+      limits:
+        memory: 64Mi
+server:
+  image:
+    digest: sha256:6f3b8b7ead4fb2d146b89503b5d244ee51dfa58316badee0fabbbca78c141438
+  global:
+    scrape_interval: 15s
+    evaluation_interval: 15s
+  persistentVolume:
+    enabled: false
+  retention: 1d
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      cpu: 500m
+      memory: 768Mi
+scrapeConfigs:
+  devsecops-app:
+    kubernetes_sd_configs:
+      - role: pod
+        namespaces:
+          names: [devsecops]
+    relabel_configs:
+      - source_labels: [__meta_kubernetes_pod_label_app, __meta_kubernetes_pod_container_port_name]
+        regex: sample;http
+        action: keep
+      - source_labels: [__meta_kubernetes_pod_name]
+        target_label: pod
+  kube-state-metrics:
+    static_configs:
+      - targets: ["prometheus-kube-state-metrics.monitoring.svc.cluster.local:8080"]
+  # The default jobs of the chart discover the whole cluster.
+  prometheus: {enabled: false}
+  kubernetes-api-servers: {enabled: false}
+  kubernetes-nodes: {enabled: false}
+  kubernetes-nodes-cadvisor: {enabled: false}
+  kubernetes-service-endpoints: {enabled: false}
+  kubernetes-service-endpoints-slow: {enabled: false}
+  prometheus-pushgateway: {enabled: false}
+  kubernetes-services: {enabled: false}
+  kubernetes-pods: {enabled: false}
+  kubernetes-pods-slow: {enabled: false}
+serverFiles:
+  alerting_rules.yml:
+    groups:
+      - name: sample
+        rules:
+          - alert: SampleUnavailable
+            # The expression also covers an application without any pod to scrape.
+            expr: absent(up{job="devsecops-app"} == 1)
+            for: 2m
+            labels:
+              severity: critical
+            annotations:
+              summary: Prometheus cannot reach any sample pod
+          - alert: SampleReplicasMissing
+            expr: >-
+              kube_deployment_status_replicas_available{namespace="devsecops",deployment="sample"}
+              < kube_deployment_spec_replicas{namespace="devsecops",deployment="sample"}
+            for: 5m
+            labels:
+              severity: warning
+            annotations:
+              summary: The sample Deployment has fewer available pods than requested
+extraManifests:
+  - |
+    apiVersion: rbac.authorization.k8s.io/v1
+    kind: Role
+    metadata:
+      name: prometheus-discovery
+      namespace: devsecops
+    rules:
+      - apiGroups: [""]
+        resources: [pods]
+        verbs: [get, list, watch]
+  - |
+    apiVersion: rbac.authorization.k8s.io/v1
+    kind: RoleBinding
+    metadata:
+      name: prometheus-discovery
+      namespace: devsecops
+    roleRef:
+      apiGroup: rbac.authorization.k8s.io
+      kind: Role
+      name: prometheus-discovery
+    subjects:
+      - kind: ServiceAccount
+        name: prometheus-server
+        namespace: monitoring
