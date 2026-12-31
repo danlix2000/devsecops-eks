@@ -1,0 +1,9 @@
+# Create .github/CODEOWNERS with the paths below and the GitHub handles
+# of the reviewers responsible for each path. Assign owners with write access.
+# /.github/
+# /scripts/
+# /platform/
+# /gitops/
+# /Dockerfile
+# /tool-images.env
+# /requirements*.txt

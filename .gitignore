@@ -1,0 +1,13 @@
+.env
+.state/
+reports/
+__pycache__/
+*.pyc
+.coverage
+coverage.xml
+.scannerwork/
+*.tar
+*.pem
+*.key
+.venv/
+venv/
