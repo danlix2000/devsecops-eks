@@ -1,0 +1,12 @@
+{
+  "CVE-2026-162324": {
+    "component": "musl",
+    "version": "1.2.6-r9",
+    "discrepancy": "Alpine added the upstream patch in 1.2.6-r8, but its fix database does not list the advisory.",
+    "references": [
+      "https://www.cve.org/CVERecord?id=CVE-2026-162324",
+      "https://www.openwall.com/lists/oss-security/2026/12/30/2",
+      "https://gitlab.alpinelinux.org/alpine/aports/-/blob/f38c79623bcab99467ca6e99bc76a85f6bdd0ba7/main/musl/CVE-2026-107891-2.patch"
+    ]
+  }
+}
