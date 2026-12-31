@@ -1,0 +1,22 @@
+rules:
+  - id: python-unsafe-eval
+    languages: [python]
+    severity: ERROR
+    message: Do not evaluate untrusted expressions.
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: exec(...)
+  - id: python-shell-injection
+    languages: [python]
+    severity: ERROR
+    message: Do not invoke the shell from the application.
+    pattern-either:
+      - pattern: subprocess.$F(..., shell=True, ...)
+      - pattern: os.system(...)
+  - id: python-unsafe-deserialization
+    languages: [python]
+    severity: ERROR
+    message: Do not deserialise untrusted pickle data.
+    pattern-either:
+      - pattern: pickle.load(...)
+      - pattern: pickle.loads(...)
