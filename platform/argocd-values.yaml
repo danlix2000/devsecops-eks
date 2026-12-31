@@ -1,0 +1,121 @@
+# Argo CD manages one namespace and has no cluster-wide permissions.
+createClusterRoles: false
+global:
+  image:
+    tag: v3.6.7@sha256:a7a33ec4006a976e962585ba7333777e5c065ba92e7860b4d5f8a91f6e826910
+configs:
+  cm:
+    # GitHub cannot reach this private server with a webhook, so poll the repository every minute.
+    timeout.reconciliation: 60s
+    timeout.reconciliation.jitter: 10s
+    resource.inclusions: |
+      - apiGroups: [apps]
+        kinds: [Deployment, ReplicaSet]
+        clusters: ["*"]
+      - apiGroups: [""]
+        kinds: [Pod, Service]
+        clusters: ["*"]
+      - apiGroups: [policy]
+        kinds: [PodDisruptionBudget]
+        clusters: ["*"]
+  clusterCredentials:
+    in-cluster:
+      server: https://kubernetes.default.svc
+      namespaces: devsecops
+      config:
+        tlsClientConfig:
+          insecure: false
+controller:
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 768Mi
+repoServer:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 96Mi
+    limits:
+      memory: 384Mi
+server:
+  resources:
+    requests:
+      cpu: 25m
+      memory: 96Mi
+    limits:
+      memory: 256Mi
+redis:
+  image:
+    tag: 8.6.4-alpine@sha256:2cc044fc5a07c9b701f8f1255a309ae9ad7856e694ac03513bf3648c01e40763
+  resources:
+    requests:
+      cpu: 25m
+      memory: 32Mi
+    limits:
+      memory: 128Mi
+applicationSet:
+  replicas: 0
+dex:
+  enabled: false
+notifications:
+  enabled: false
+extraObjects:
+  - apiVersion: rbac.authorization.k8s.io/v1
+    kind: Role
+    metadata:
+      name: argocd-deploy
+      namespace: devsecops
+    rules:
+      - apiGroups: [apps]
+        resources: [deployments]
+        verbs: [get, list, watch, create, update, patch, delete]
+      - apiGroups: [""]
+        resources: [services]
+        verbs: [get, list, watch, create, update, patch, delete]
+      - apiGroups: [policy]
+        resources: [poddisruptionbudgets]
+        verbs: [get, list, watch, create, update, patch, delete]
+      - apiGroups: [apps]
+        resources: [replicasets]
+        verbs: [get, list, watch]
+      - apiGroups: [""]
+        resources: [pods]
+        verbs: [get, list, watch]
+  - apiVersion: rbac.authorization.k8s.io/v1
+    kind: RoleBinding
+    metadata:
+      name: argocd-deploy
+      namespace: devsecops
+    roleRef:
+      apiGroup: rbac.authorization.k8s.io
+      kind: Role
+      name: argocd-deploy
+    subjects:
+      - kind: ServiceAccount
+        name: argocd-application-controller
+        namespace: argocd
+  # The web interface only reads the live state.
+  - apiVersion: rbac.authorization.k8s.io/v1
+    kind: Role
+    metadata:
+      name: argocd-view
+      namespace: devsecops
+    rules:
+      - apiGroups: ["", apps, policy]
+        resources: [deployments, replicasets, services, poddisruptionbudgets, pods, pods/log, events]
+        verbs: [get, list]
+  - apiVersion: rbac.authorization.k8s.io/v1
+    kind: RoleBinding
+    metadata:
+      name: argocd-view
+      namespace: devsecops
+    roleRef:
+      apiGroup: rbac.authorization.k8s.io
+      kind: Role
+      name: argocd-view
+    subjects:
+      - kind: ServiceAccount
+        name: argocd-server
+        namespace: argocd
