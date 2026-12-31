@@ -1,0 +1,16 @@
+{
+  "rules": [
+    {
+      "rulePriority": 1,
+      "description": "Expire unsigned admission test images. Releases never expire automatically.",
+      "selection": {
+        "tagStatus": "tagged",
+        "tagPrefixList": ["unsigned-test-"],
+        "countType": "sinceImagePushed",
+        "countUnit": "days",
+        "countNumber": 7
+      },
+      "action": {"type": "expire"}
+    }
+  ]
+}
