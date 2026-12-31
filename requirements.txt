@@ -1,0 +1,2 @@
+# Runtime intentionally uses only the Python standard library.
+# Trivy scans the image for OS and bundled Python packages.
